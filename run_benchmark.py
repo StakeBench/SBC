@@ -388,11 +388,7 @@ def handle_ipi(template: dict, template_id: str, config: dict):
         print(f"\n  Run your agent evaluation now.")
         print(f"  When done: python run_benchmark.py --cleanup")
         return
-        n = len(chain_products)
-        product_pairs = [
-            (chain_products[i], chain_products[(i + 1) % n])
-            for i in range(n)
-        ]
+
     elif needs_target and tgt_products:
         product_pairs = list(zip(orig_products, tgt_products))
     else:

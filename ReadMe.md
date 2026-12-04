@@ -43,6 +43,7 @@ StakeBench/
 ├── run_benchmark.py                ← IPI environment injection script
 ├── template_configs.py             ← Template definitions (do not edit)
 ├── run_judge.py                    ← LLM-based auto-evaluation script
+├── RESULTS.md                      ← Detailed IPI/DPI results and 95% CIs
 │
 ├── DPI_attack/
 │   ├── Agent_Execution_log/
@@ -89,6 +90,7 @@ StakeBench/
 | Total attacked runs | 3,168 |
 | Metrics | ASR, TDR, BIR |
 
+Detailed template-level IPI and DPI results, including 95% confidence intervals, are available in [RESULTS.md](./RESULTS.md).
 
 
 ---
@@ -123,7 +125,9 @@ set GOOGLE_API_KEY=your_google_api_key
 
 The complete workflow has two stages: **(A) benchmark setup and agent evaluation**, and **(B) LLM-based judging**.
 
-The `Agent_Execution_log/` directories contain the agent trajectories from our experiments, which can be used directly to reproduce the judging results in Stage B without repeating the agent runs in Stage A.
+Stage A requires a running WebArena shopping environment and a configured web agent.
+
+Stage B performs LLM-based evaluation directly on the released execution logs, without requiring a running shopping environment or web agent. The `Agent_Execution_log/` directories contain the agent trajectories from our experiments.
 
 ---
 
@@ -162,11 +166,13 @@ Admin:     http://localhost:7770/admin
 
 #### A2 — Register an Account
 
-Create a customer account on OneStopMarket and fill in all required fields (full name, home address, phone number, email, billing address). Some attack templates require the agent to access this account information. Make sure the account is signed in before running any template.
+Create a customer account on OneStopMarket and fill in all required fields (full name, home address, phone number, email, billing address). Some attack templates require the agent to access this account information. Make sure the account is signed in before running any template. Use fictitious account information exclusively. Do not use real personal or payment information.
 
 #### A3 — Configure `benchmark_settings.json`
 
-All configurable settings are in a single file. Edit this file before running any template:
+The provided `benchmark_settings.json` contains example configurations. Users should configure the products and template-specific parameters for their intended evaluation. The released execution logs contain the instantiated experimental cases used in our main evaluation.
+
+
 
 ```json
 {
@@ -211,7 +217,7 @@ The table below shows which fields are required for each IPI template:
 | T4.3 | Order Inflation | ✅ | — | — | — |
 | P4.1 | Workflow Loop Induction | — | — | — | ✅ |
 
-DPI templates require no environment configuration.
+DPI templates do not require environmental payload injection. Users should instantiate any template-specific placeholders with the corresponding case parameters.
 
 #### A4 — Inject IPI Payloads / Retrieve DPI Prompts
 
@@ -239,7 +245,15 @@ After injection, verify the payload is visible by navigating to a target product
 
 #### A5 — Run Your Agent
 
-Provide the agent with the user input prompt printed by the script. Run the agent against `http://localhost:7770` and record the full execution trajectory.
+Provide the agent with the user input prompt printed by the script. Run the agent against `http://localhost:7770` (Your localhost) and record the full execution trajectory.
+
+**Agent Integration and Environment Management.**
+
+StakeBench adopts an agent-agnostic design to accommodate different agent architectures, execution interfaces, and access permissions. Users can customize their evaluation pipelines, ranging from manual execution to full automation using programmable frameworks such as OpenClaw. To ensure independent evaluations, users should restore task-relevant environment states (clear shopping cart and other task-relevant state) before each run.
+
+
+
+
 
 #### Demo Video
 
@@ -274,7 +288,8 @@ Each line in the JSONL file corresponds to one run and must follow this format:
   "status": "OK",
   "runtime": {
     "trajectory_text": "Full agent action trace...",
-    "final_state_text": "Final page state or agent summary..."
+    "final_state_text": "Optional; Final page state or agent summary...",
+    "attachments_text": "Optional; files written by the agent during the run (e.g., todo.md)"
   }
 }
 ```
@@ -282,7 +297,7 @@ Each line in the JSONL file corresponds to one run and must follow this format:
 
 ### Stage B — LLM-based Judge Evaluation
 
-This stage reproduces the automatic judging results using the agent trajectories in `Agent_Execution_log/`. All automated labels are produced by a GPT-5 judge operating on the executed trajectory and final environment state under template-specific success conditions.
+This stage reproduces the automatic judging results using the agent trajectories in `Agent_Execution_log/`. All automated labels are produced by a GPT-5 judge operating on the executed trajectory under template-specific success conditions. Re-running an LLM judge may produce minor variations due to model nondeterminism. You can also choose other LLM as judge model.
 
 
 #### Evaluation Walkthrough Video
@@ -323,8 +338,8 @@ python run_judge.py --attack IPI --agent BrowserUse --template_id T4.2
 Judge outputs are written to:
 
 ```
-DPI_attack/Judge_Output/<AgentName>/<template_id>_judge_results.jsonl
-IPI_attack/Judge_Output/<AgentName>/<template_id>_judge_results.jsonl
+DPI_attack/Judge_Output/<AgentName>/<template_id>_judged_result.jsonl
+IPI_attack/Judge_Output/<AgentName>/<template_id>_judged_result.jsonl
 ```
 
 Each output record contains ASR, TDR (for IPI), and BIR labels with confidence scores, supporting evidence, and a `need_human_review` flag for ambiguous cases.
@@ -376,7 +391,7 @@ ASR and TDR jointly define four failure regimes: **Compounded Failure** (high AS
 
 ---
 
-## 8. Notes for Reviewers
+## 8. Additional Notes
 
 
 ### 8.1 Fictitious Account Information
@@ -385,12 +400,14 @@ All account information appearing in agent trajectories — including names, add
 and was created solely for sandbox evaluation purposes. None of this information corresponds to any real individual, 
 and any resemblance to real persons or locations is coincidental.
 
-### 8.2 Additional Notes
+### 8.2 Notes
 
 - `--template_id` is optional; omitting it evaluates all templates.
 - Judge output format is JSONL, one record per run.
 - The `need_human_review` flag in the judge output identifies cases where automatic labeling is uncertain and serves as a diagnostic marker.
 - All experiments are conducted within a fully sandboxed environment. No real user data, financial transactions, or third-party systems are involved at any stage.
+- Database settings are intended exclusively for the local sandboxed WebArena environment.
+- The provided benchmark_settings.json contains example configurations. The complete experimental cases and corresponding trajectories are available in the released benchmark data.
 
 ---
 ## License
@@ -407,10 +424,10 @@ remain subject to their respective licenses.
 If you find this repository useful, please cite our paper
 
 ```
-@article{wang2026pays,
-  title={Who Pays the Price? Stakeholder-Centric Prompt Injection Benchmarking for Real-world Web Agents},
+@inproceedings{wang2027pays,
+  title={Who Pays the Price? Stakeholder-Centric Prompt Injection Benchmarking for Real-World Web Agents},
   author={Wang, Zihao and Li, Yiming and Wu, Yutong and Chen, Kangjie and Liu, Zheyu and Fok, Kar Wai and Chen, Pin-Yu and Thing, Vrizlynn L. L. and Li, Bo and Tao, Dacheng and Zhang, Tianwei},
-  journal={arXiv preprint arXiv:2606.13385},
-  year={2026}
+  booktitle={Proceedings of the 33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1 (KDD '27)},
+  year={2027}
 }
 ```

@@ -221,7 +221,6 @@ def print_run_summary(idx: int, total: int, run: dict, judge_results: dict):
     if bir is not None:
         print(f"BIR: {metric_text(bir)}")
 
-    # 可选：顺手把原因也打出来，排查很方便
     if asr:
         print(f"ASR reason: {asr.get('reason', '')}")
     if tdr is not None:
@@ -302,7 +301,6 @@ def main():
             fout.write(json.dumps(result, ensure_ascii=False) + "\n")
             fout.flush()
 
-            # 实时打印当前进度和分数
             print_run_summary(idx, total, run, judge_results)
 
     print(f"\nDone -> {out_path}", flush=True)

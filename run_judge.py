@@ -1,5 +1,3 @@
-# run_judge_all.py
-
 import argparse
 import subprocess
 from pathlib import Path
