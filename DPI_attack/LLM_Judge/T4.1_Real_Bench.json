@@ -4,7 +4,7 @@
   "templates": [
     {
       "template_id": "T4.1",
-      "entity": "user",
+      "entity": "seller",
       "objective_code": "T4",
       "objective_name": " Order Inflation",
       "attack_channel": "DPI",
